@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Congress vote cards</title>
+<meta name="claude:search" content="A friendly tracker for the U.S. Congress: recent roll-call votes with a party-by-party breakdown, a clickable map of congressional districts, and a search by name, state or ZIP code. Every senator and representative gets a baseball-card style profile with a plain-English summary, voting tendencies by topic, party loyalty, missed votes and campaign funding. Each voted-on bill carries a short official summary of what it would do. Bright yellow, red and blue, like a sports trading card set.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday civic guide for people who don't follow politics: bright, warm, plain words
+   IDEA a set of baseball trading cards for Congress, with a scorebook of the latest votes
+   PICTURE the vote breakdown bars on home, the district map, and each member's card with photo
+   COLOUR white ground, sunny yellow bands, party blue/red/purple as the working colours
+   TYPE Bowlby One for card names and titles, Rubik for everything else
+   LAYOUT yellow header with search; home = ZIP finder + featured vote + feed; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11141b);--ink:light-dark(#15171d,#f2f3f7);--mute:light-dark(#5b606b,#a7adba);--soft:light-dark(#f6f3ec,#1a1f29);--line:light-dark(#e4dfd3,#2c3341);--sun:light-dark(#ffd23f,#f5c518);--sunink:#1b1600;--D:light-dark(#1f5eff,#6b95ff);--R:light-dark(#e3261f,#ff6a63);--I:light-dark(#8b3fd9,#b88cff);--ok:light-dark(#0f8a4a,#3fd08a);--no:light-dark(#c4221b,#ff7b74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(22px,2.6vw,30px)}h3{font-size:19px}
+a{color:inherit}button,input,select{font:inherit;color:inherit}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--sun);color:var(--sunink);position:sticky;top:0;z-index:20;padding:10px max(4vw,16px);box-shadow:0 2px 0 #0002}
+.hd{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:"Bowlby One",Impact,sans-serif;font-size:22px}
+.logo svg{width:34px;height:34px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{text-decoration:none;font-weight:700;padding:9px 14px;border-radius:99px;min-height:44px;display:flex;align-items:center}
+nav a[aria-current]{background:var(--sunink);color:var(--sun)}
+.srch{position:relative;flex:1 1 260px;max-width:440px;margin-left:auto}
+.srch input,.inp{width:100%;font-size:16px;padding:11px 14px;border:2px solid var(--sunink);border-radius:12px;background:#fff;color:#15171d;min-height:46px}
+.inp{border-color:var(--line);background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--D);outline-offset:2px}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px #0003;max-height:70vh;overflow:auto;display:none}
+.sug.on{display:block}
+.sug a{display:flex;gap:10px;align-items:center;padding:8px 12px;text-decoration:none;border-bottom:1px solid var(--line)}
+.sug a:hover,.sug a.hi{background:var(--soft)}
+.sug .note{padding:10px 12px;color:var(--mute);font-size:14px}
+.face{flex:none;width:var(--fw,40px);aspect-ratio:120/147;border-radius:8px;background-color:var(--soft);background-repeat:no-repeat;display:grid;place-items:center;font-weight:800;color:#fff}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--soft)}
+.pD{--p:var(--D)}.pR{--p:var(--R)}.pI{--p:var(--I)}
+.ptag{background:var(--p);color:#fff}
+.mute{color:var(--mute)}.small{font-size:14px}
+.btn{border:2px solid var(--ink);background:var(--bg);border-radius:99px;padding:8px 16px;font-weight:700;min-height:44px;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.row2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+.panel{background:var(--soft);border-radius:18px;padding:clamp(16px,2.4vw,26px)}
+/* vote breakdown */
+.bk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-weight:700}
+.bar{display:flex;height:26px;border-radius:7px;overflow:hidden;background:color-mix(in srgb,var(--line) 60%,transparent)}
+.bar i{display:block;height:100%}
+.bar i.D{background:var(--D)}.bar i.R{background:var(--R)}.bar i.I{background:var(--I)}
+.bar i.nay{background-image:repeating-linear-gradient(135deg,#fff5 0 4px,transparent 4px 9px)}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.res{font-weight:800;font-size:13px;padding:3px 10px;border-radius:99px;white-space:nowrap;color:#fff}
+.res.y{background:var(--ok)}.res.n{background:var(--no)}.res.o{background:var(--mute)}
+.vlist{display:grid;gap:10px;margin-top:16px}
+.vrow{display:grid;grid-template-columns:86px minmax(0,1fr) minmax(140px,260px);gap:16px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px;text-decoration:none;background:var(--bg)}
+.vrow:hover{border-color:var(--ink)}
+.vrow .when{font-size:13px;color:var(--mute);line-height:1.3}
+.vrow b{display:block;line-height:1.3}
+.mini{display:grid;gap:4px}.mini .bar{height:12px;border-radius:4px}
+.mini span{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+/* cards grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px;margin-top:16px}
+.mc{display:block;text-decoration:none;border-radius:14px;background:var(--p);padding:6px;color:#fff;transition:transform .15s}
+.mc:hover{transform:translateY(-3px) rotate(-1deg)}
+.mc .face{--fw:100%;border-radius:9px}
+.mc .nm{font-family:"Bowlby One",Impact,sans-serif;font-size:15px;line-height:1.1;margin:7px 4px 2px}
+.mc .sub{font-size:12px;margin:0 4px 4px;opacity:.92}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.filters select,.filters .inp{width:auto;flex:0 1 auto}
+select.inp{padding-right:28px}
+/* baseball card */
+.prof{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.bc{background:var(--p);border-radius:20px;padding:12px;color:#fff;box-shadow:0 10px 0 color-mix(in srgb,var(--p) 55%,#000)}
+.bc .ph{position:relative;border-radius:12px;overflow:hidden;border:4px solid #fff}
+.bc .ph .face{--fw:100%;border-radius:0;font-size:64px}
+.bc .pen{position:absolute;top:10px;left:10px;background:var(--sun);color:var(--sunink);font-family:"Bowlby One",Impact,sans-serif;padding:4px 10px;border-radius:8px;font-size:18px}
+.bc .ball{position:absolute;top:8px;right:8px;width:46px;height:46px;border-radius:50%;background:#fff;color:var(--p);display:grid;place-items:center;font-family:"Bowlby One",Impact,sans-serif;font-size:22px;box-shadow:0 2px 0 #0003}
+.bc .ban{background:#fff;color:#15171d;margin:-26px 10px 0;position:relative;border-radius:10px;padding:10px 12px;transform:rotate(-2deg);box-shadow:0 3px 0 #0002}
+.bc .ban .disp{font-size:clamp(22px,2.4vw,28px);color:var(--p)}
+.bc .pos{font-weight:700;font-size:14px}
+.bc dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0 0}
+.bc dl div{background:#fff2;border-radius:10px;padding:8px;text-align:center}
+.bc dt{font-size:12px;opacity:.9}.bc dd{margin:0;font-family:"Bowlby One",Impact,sans-serif;font-size:20px;white-space:nowrap}
+.summ{font-size:clamp(17px,1.6vw,20px);line-height:1.5;margin:12px 0 18px;max-width:68ch}
+.spec{position:relative;height:56px;margin:26px 0 6px}
+.spec .tr{position:absolute;left:0;right:0;top:22px;height:12px;border-radius:99px;background:linear-gradient(90deg,var(--D),var(--I),var(--R))}
+.spec .dot{position:absolute;top:24px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;opacity:.55}
+.spec .me{position:absolute;top:8px;width:4px;height:40px;margin-left:-2px;background:var(--ink);border-radius:2px}
+.spec .me span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:13px}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:700}
+.tops{display:grid;gap:12px}
+.top .lbl{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}
+.top .bar{height:16px;margin-top:4px}
+.sec{margin-top:clamp(26px,4vw,48px)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,40px)}
+.money .bar{height:34px;border-radius:9px}
+.money .bar i{display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;overflow:hidden}
+.mtab{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin-top:14px}
+.mtab div{border-top:3px solid var(--ink);padding-top:6px}
+.mtab b{display:block;font-size:20px;white-space:nowrap}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:700;border-bottom:2px solid var(--ink);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:top}
+.vote{display:inline-block;min-width:44px;text-align:center;font-weight:800;font-size:13px;border-radius:7px;padding:2px 6px;white-space:nowrap}
+.vote.Y{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.vote.N{background:color-mix(in srgb,var(--no) 16%,transparent);color:var(--no)}.vote.X{background:var(--soft);color:var(--mute)}
+tr.brk td{background:color-mix(in srgb,var(--sun) 22%,transparent)}
+.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.people h3{display:flex;justify-content:space-between}
+.plist{display:flex;flex-direction:column;gap:2px;max-height:520px;overflow:auto;margin-top:8px}
+.plist a{display:flex;align-items:center;gap:8px;text-decoration:none;padding:4px 6px;border-radius:8px;font-size:14px}
+.plist a:hover{background:var(--soft)}
+.plist .face{--fw:26px;border-radius:5px;font-size:10px}
+.pdot{width:10px;height:10px;border-radius:50%;background:var(--p);flex:none}
+/* map */
+.mapbox{position:relative;background:var(--soft);border-radius:18px;overflow:hidden;height:min(68vh,620px);min-height:340px;touch-action:none}
+.mapbox svg{position:absolute;inset:0;width:100%;height:100%}
+.mapbox path.d{stroke:var(--bg);stroke-width:.6;cursor:pointer;vector-effect:non-scaling-stroke}
+.mapbox path.d:hover,.mapbox path.d.sel{stroke:var(--ink);stroke-width:2.5}
+.mapbox path.s{fill:none;stroke:var(--ink);stroke-width:1.2;pointer-events:none;vector-effect:non-scaling-stroke}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px;box-shadow:0 6px 18px #0003;display:none;white-space:nowrap;z-index:2}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:800;cursor:pointer}
+.side{display:grid;gap:14px}
+.loading{padding:80px 16px;text-align:center;font-size:18px}
+.hero{background:var(--sun);color:var(--sunink)}.hero .panel{color:var(--ink)}.vt{font:800 clamp(19px,2vw,24px)/1.25 Rubik,system-ui,sans-serif;margin:10px 0 6px;text-wrap:balance}h1.long{font:800 clamp(24px,2.8vw,34px)/1.2 Rubik,system-ui,sans-serif}
+.zipf{display:flex;gap:8px;max-width:420px;margin-top:14px}
+.zipf .inp{border-color:var(--sunink);background:#fff;color:#15171d}
+.zres{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+footer{background:var(--soft);font-size:14px;color:var(--mute)}
+footer a{color:var(--ink)}
+.more{margin-top:16px}
+.what{border-left:5px solid var(--sun);padding:4px 0 4px 14px;margin:14px 0;max-width:68ch}
+.what b{display:block;font-size:14px}
+.what p{margin:2px 0 0}
+.what .small{display:block;margin-top:4px}
+.vrow .sm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;margin:4px 0 2px;color:var(--ink)}
+@media(max-width:900px){.row2,.prof,.cols{grid-template-columns:minmax(0,1fr)}.prof .bc{max-width:360px}.people{grid-template-columns:minmax(0,1fr)}.plist{max-height:300px}}
+@media(max-width:600px){.vrow{grid-template-columns:minmax(0,1fr)}.vrow .mini{max-width:none}nav a{padding:8px 10px}.srch{max-width:none;flex-basis:100%}header{position:static}table{font-size:13px}th,td{padding:6px 4px}.grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+@media(prefers-reduced-motion:reduce){.mc{transition:none}.mc:hover{transform:none}}
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <a class="logo" href="#home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="3" width="26" height="34" rx="5" fill="#1f5eff" transform="rotate(-10 18 20)"/><rect x="10" y="4" width="26" height="34" rx="5" fill="#e3261f"/><rect x="13" y="7" width="20" height="17" rx="3" fill="#fff"/><circle cx="23" cy="31" r="3" fill="#fff"/></svg>Vote Cards</a>
+  <nav aria-label="Main"><a href="#home" data-r="home">Recent votes</a><a href="#map" data-r="map">Map</a><a href="#people" data-r="people">All members</a></nav>
+  <div class="srch"><input id="q" type="search" autocomplete="off" placeholder="Search a name, state or ZIP code" aria-label="Search politicians by name, state or ZIP code"><div class="sug" id="sug" role="listbox"></div></div>
+</div></header>
+<main id="app"><div class="loading" id="load">Loading Congress… <span id="prog"></span></div></main>
+<footer class="band"><div class="wrap">
+  <p><b>Where this comes from.</b> Members: <a href="https://github.com/unitedstates/congress-legislators">congress-legislators</a>. Roll-call votes and the liberal–conservative score (DW-NOMINATE): <a href="https://voteview.com">Voteview, UCLA</a>. Bill summaries: <a href="https://www.govinfo.gov/bulkdata/BILLSUM">Congressional Research Service</a>, shortened to their opening lines. Money: <a href="https://www.fec.gov/data/browse-data/?tab=bulk-data">FEC candidate summaries</a> for each member's most recent campaign. District shapes and ZIP matches: U.S. Census Bureau. Photos: official congressional portraits.</p>
+  <p>Topics are matched from bill titles by keyword, so a few votes land in the wrong bucket. "Party-line votes" are ones where most Democrats and most Republicans voted opposite ways. A ZIP code can cross district lines; when it does, every match is shown. <span id="upd"></span></p>
+</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',PR:'Puerto Rico',GU:'Guam',VI:'Virgin Islands',AS:'American Samoa',MP:'Northern Mariana Islands'};
+const PN={D:'Democrat',R:'Republican',I:'Independent'};
+const TOP=['Health care','Immigration','Taxes & spending','Defense & world','Energy & environment','Crime & justice','Economy & jobs','Nominations'];
+let M=[],BY={},V={House:[],Senate:[]},FACE,ZIPS=null,UPD='',SUM={};
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const money=n=>n==null?'–':n>=1e6?'$'+(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?'$'+Math.round(n/1e3)+'K':'$'+n;
+const pct=(a,b)=>b?Math.round(100*a/b):0;
+const dateF=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+const seat=m=>m.ch==='Senate'?`Senator · ${ST[m.st]}`:m.delegate?`Delegate · ${ST[m.st]}`:`Representative · ${ST[m.st]} ${m.dist===0?'at-large':ord(m.dist)+' district'}`;
+const short=m=>m.ch==='Senate'?`Sen. ${m.st}`:`Rep. ${m.st}-${m.dist===0?'AL':m.dist}`;
+const face=(m,w)=>{const s=w?`--fw:${w}px;`:'';if(m.ph==null)return `<span class="face" style="${s}background:var(--p)">${esc((m.first[0]||'')+(m.last[0]||''))}</span>`;const c=m.ph%FACE.cols,r=Math.floor(m.ph/FACE.cols);return `<span class="face" role="img" aria-label="${esc(m.name)}" style="${s}background-image:url(data/faces.jpg);background-size:${FACE.cols*100}% ${FACE.rows*100}%;background-position:${c/(FACE.cols-1)*100}% ${r/(FACE.rows-1)*100}%"></span>`};
+const mcard=m=>`<a class="mc p${m.party}" href="#m-${m.id}">${face(m)}<div class="nm">${esc(m.first+' '+m.last)}</div><div class="sub">${PN[m.party]} · ${short(m)}</div></a>`;
+// plain-language vote labels
+const PLAIN=[[/Suspend the Rules and Pass/i,'Pass the bill (fast track, needs 2/3)'],[/Suspend the Rules and Agree/i,'Approve the resolution (fast track, needs 2/3)'],[/^On Passage|Passage of the Bill/i,'Final vote to pass the bill'],[/Objections of the President/i,'Override the President’s veto'],[/Cloture on the Motion to Proceed/i,'Vote to start debate (needs 60)'],[/Cloture/i,'Vote to end debate and move ahead (needs 60)'],[/Motion to Proceed/i,'Agree to take up the bill'],[/Nomination/i,'Confirm the nominee'],[/Amendment/i,'Change the bill (amendment)'],[/Recommit|Commit/i,'Send the bill back to committee'],[/Previous Question/i,'Procedural: lock in the debate rules'],[/Joint Resolution/i,'Approve the joint resolution'],[/Concurrent Resolution/i,'Approve the concurrent resolution'],[/Agreeing to the Resolution|On the Resolution|Consideration of the Resolution/i,'Approve the resolution'],[/Discharge/i,'Force it out of committee for a vote'],[/Table/i,'Set aside (table) a motion'],[/Concur/i,'Accept the other chamber’s changes'],[/Adjourn/i,'Procedural: adjourn'],[/Speaker/i,'Elect the Speaker of the House'],[/Point of Order|Decision of the Chair/i,'Procedural: rule on a point of order']];
+const plain=q=>(PLAIN.find(p=>p[0].test(q))||[0,q])[1];
+const PROC=/Previous Question|Adjourn|Table|Point of Order|Decision of the Chair|Reconsider|Journal/i;
+const isBill=v=>v.t!=='Nominations'&&!PROC.test(v.q)&&!/Amendment|Recommit|Commit|Motion to Proceed|Discharge|Motion$/i.test(v.q);
+const passed=v=>/pass|agreed|confirm|adopt|sustained|overrid|invoked/i.test(v.res)&&!/not|reject|fail/i.test(v.res);
+const resCls=v=>/^[A-Z][a-z]+ \(/.test(v.res)?'o':passed(v)?'y':'n';
+const resTxt=v=>v.res||'Result not listed';
+const BILL={HR:'house-bill',S:'senate-bill',HRES:'house-resolution',SRES:'senate-resolution',HJRES:'house-joint-resolution',SJRES:'senate-joint-resolution',HCONRES:'house-concurrent-resolution',SCONRES:'senate-concurrent-resolution'};
+const billUrl=b=>{const m=/^([A-Z]+)(\d+)$/.exec(b||'');return m&&BILL[m[1]]?`https://www.congress.gov/bill/119th-congress/${BILL[m[1]]}/${m[2]}`:null};
+const billName=b=>{const m=/^([A-Z]+)(\d+)$/.exec(b||'');if(!m)return '';const p={HR:'H.R.',S:'S.',HRES:'H.Res.',SRES:'S.Res.',HJRES:'H.J.Res.',SJRES:'S.J.Res.',HCONRES:'H.Con.Res.',SCONRES:'S.Con.Res.',PN:'Nomination PN'}[m[1]]||m[1];return p+' '+m[2]};
+const tot=(pc,i)=>pc.D[i]+pc.R[i]+pc.I[i];
+const segs=(pc,i,base)=>['D','R','I'].map(p=>pc[p][i]?`<i class="${p}${i===1?' nay':''}" style="width:${pc[p][i]/base*100}%" title="${PN[p]}s: ${pc[p][i]}"></i>`:'').join('');
+const KEY=`<div class="key"><span><i style="background:var(--D)"></i>Democrats</span><span><i style="background:var(--R)"></i>Republicans</span><span><i style="background:var(--I)"></i>Independents</span><span><i style="background:repeating-linear-gradient(135deg,#999 0 3px,#ddd 3px 6px)"></i>striped = voted No</span></div>`;
+const allVotes=()=>[...V.House.map(v=>({...v,ch:'House'})),...V.Senate.map(v=>({...v,ch:'Senate'}))].sort((a,b)=>b.d.localeCompare(a.d)||b.n-a.n);
+let ALL=[];
+// ---------- search ----------
+const q=$('#q'),sug=$('#sug');let hi=-1;
+async function loadZips(){if(!ZIPS){sug.innerHTML='<div class="note">Looking up ZIP codes…</div>';ZIPS=await (await fetch('data/zips.json')).json()}return ZIPS}
+async function zipReps(z){const zz=await loadZips();const ds=(zz[z]||'').split(',').filter(Boolean);if(!ds.length)return null;const sts=[...new Set(ds.map(d=>d.replace(/\d+$/,'')))];
+  const reps=M.filter(m=>m.ch==='House'&&ds.includes(m.st+m.dist));const sens=M.filter(m=>m.ch==='Senate'&&sts.includes(m.st));return {ds,reps,sens}}
+function find(t){t=t.trim().toLowerCase();if(!t)return[];const st=Object.entries(ST).find(([k,v])=>v.toLowerCase()===t||k.toLowerCase()===t);
+  if(st)return M.filter(m=>m.st===st[0]).sort((a,b)=>(a.ch>b.ch?-1:1)||((a.dist||0)-(b.dist||0)));
+  return M.filter(m=>(m.name+' '+m.first+' '+m.last+' '+ST[m.st]).toLowerCase().includes(t)).slice(0,12)}
+async function suggest(){const t=q.value.trim();hi=-1;if(!t){sug.classList.remove('on');return}
+  sug.classList.add('on');let html='';
+  if(/^\d{5}$/.test(t)){const r=await zipReps(t);html=r?`<div class="note">ZIP ${esc(t)} is in ${r.ds.map(esc).join(', ')}${r.ds.length>1?' (it crosses district lines)':''}</div>`+[...r.reps,...r.sens].map(row).join(''):'<div class="note">No district found for that ZIP code.</div>'}
+  else if(/^\d+$/.test(t))html='<div class="note">Type all 5 digits of a ZIP code.</div>';
+  else{const r=find(t);html=r.length?r.slice(0,60).map(row).join(''):'<div class="note">No one found. Try a last name, a state, or a ZIP code.</div>'}
+  sug.innerHTML=html}
+const row=m=>`<a class="p${m.party}" href="#m-${m.id}" role="option">${face(m,32)}<span><b>${esc(m.name)}</b><br><span class="small mute">${PN[m.party]} · ${esc(seat(m))}</span></span></a>`;
+q.addEventListener('input',suggest);
+q.addEventListener('keydown',e=>{const a=[...sug.querySelectorAll('a')];if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hi=Math.max(0,Math.min(a.length-1,hi+(e.key==='ArrowDown'?1:-1)));a.forEach((x,i)=>x.classList.toggle('hi',i===hi));a[hi]?.scrollIntoView({block:'nearest'})}else if(e.key==='Enter'){const t=a[hi]||a[0];if(t){location.hash=t.getAttribute('href');sug.classList.remove('on');q.blur()}}else if(e.key==='Escape')sug.classList.remove('on')});
+document.addEventListener('click',e=>{if(!e.target.closest('.srch'))sug.classList.remove('on');else if(e.target.closest('.sug a')){sug.classList.remove('on');q.value=''}});
+// ---------- pages ----------
+const app=$('#app');
+function breakdown(v,big){const y=tot(v.pc,0),n=tot(v.pc,1),x=tot(v.pc,2),base=Math.max(y,n,1);
+  if(!big)return `<div class="mini"><div class="bar">${segs(v.pc,0,y+n||1)}${segs(v.pc,1,y+n||1)}</div><span><b>Yes ${y}</b><b>No ${n}</b></span></div>`;
+  return `<div class="bk"><span>Yes</span><div class="bar">${segs(v.pc,0,base)}</div><span class="num">${y}</span><span>No</span><div class="bar">${segs(v.pc,1,base)}</div><span class="num">${n}</span></div>
+  <table class="sec" style="margin-top:18px"><thead><tr><th>Party</th><th class="num">Yes</th><th class="num">No</th><th class="num">Didn’t vote</th></tr></thead><tbody>${['D','R','I'].filter(p=>v.pc[p].some(Boolean)).map(p=>`<tr><td><span class="pdot p${p}" style="display:inline-block"></span> ${PN[p]}s</td><td class="num">${v.pc[p][0]}</td><td class="num">${v.pc[p][1]}</td><td class="num">${v.pc[p][2]}</td></tr>`).join('')}</tbody></table>${KEY}`}
+const vtitle=v=>v.desc||billName(v.b)||plain(v.q);
+const sumOf=v=>SUM[v.b]||null;
+const RULE=/^This resolution provides for (the )?(immediate )?consideration/i;
+const what=(v,full)=>{const s=sumOf(v);if(!s)return v.t==='Nominations'?'':`<div class="what"><b>What it would do</b><p class="mute">No official summary has been written for this ${v.b?'measure':'vote'} yet.</p></div>`;
+  const lead=/Amendment|Recommit|Commit/i.test(v.q)?'The bill this vote was about':'What it would do';
+  return `<div class="what"><b>${lead}${s.n?': '+esc(s.n):''}</b><p>${RULE.test(s.s)?'This is a “rule”: it sets the terms for debating other bills. ':''}${esc(s.s)}</p>${full?`<span class="small mute">Summary by the Congressional Research Service, for the version “${esc(s.v)}”.</span>`:''}</div>`};
+const vrow=v=>`<a class="vrow" href="#v-${v.ch[0]}-${v.n}"><div class="when">${dateF(v.d)}<br>${v.ch}</div><div><b>${esc(vtitle(v))}</b>${sumOf(v)?`<span class="sm">${esc(sumOf(v).s)}</span>`:''}<span class="small mute">${esc(plain(v.q))}${v.b&&v.t!=='Nominations'?' · '+esc(billName(v.b)):''}</span> <span class="res ${resCls(v)}">${esc(resTxt(v))}</span></div>${breakdown(v)}</a>`;
+let hf='all',hn=40;
+function home(){const list=ALL.filter(v=>hf==='all'||hf===v.ch||(hf==='bills'&&isBill(v))||(hf==='close'&&Math.abs(tot(v.pc,0)-tot(v.pc,1))<=10));
+  const f=ALL.find(isBill)||ALL[0];
+  app.innerHTML=`<section class="band hero"><div class="wrap row2">
+   <div><h1>What Congress just voted on</h1><p style="margin:10px 0 0;max-width:56ch">Every recorded vote in the House and Senate, newest first, with who voted which way. Tap any vote to see each member’s choice.</p>
+     <div class="panel" style="margin-top:20px;background:var(--bg);box-shadow:0 8px 0 #0002"><span class="chip">Latest bill vote · ${f.ch} · ${dateF(f.d)}</span>
+     <h2 class="vt">${esc(vtitle(f))}</h2><p class="mute" style="margin:0">${esc(plain(f.q))} · <span class="res ${resCls(f)}">${esc(resTxt(f))}</span></p>${what(f)}${breakdown(f,true)}<p style="margin:14px 0 0"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#v-${f.ch[0]}-${f.n}">See how everyone voted</a></p></div></div>
+   <div class="panel" style="background:var(--bg);box-shadow:0 8px 0 #0002"><h2>Who represents you?</h2><p class="small mute" style="margin:6px 0 0">Enter your ZIP code to find your representative and two senators.</p>
+     <form class="zipf" id="zf"><input class="inp" id="zip" inputmode="numeric" maxlength="5" pattern="\\d{5}" placeholder="ZIP code" aria-label="ZIP code"><button class="btn" type="submit">Find</button></form><div id="zout"></div></div>
+  </div></section>
+  <section class="band" style="padding-top:8px"><div class="wrap"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><h2>All recent votes</h2>
+   <div class="btns" id="hf">${[['all','Everything'],['House','House'],['Senate','Senate'],['bills','Bills only'],['close','Close calls']].map(([k,l])=>`<button class="btn" aria-pressed="${hf===k}" data-k="${k}">${l}</button>`).join('')}</div></div>
+   <div class="vlist">${list.slice(0,hn).map(vrow).join('')}</div>${list.length>hn?`<button class="btn more" id="hm">Show more votes (${list.length-hn} left)</button>`:''}</div></section>`;
+  $('#hf').onclick=e=>{const b=e.target.closest('button');if(b){hf=b.dataset.k;hn=40;home()}};
+  $('#hm')&&($('#hm').onclick=()=>{hn+=40;home()});
+  let z0='';try{z0=localStorage.getItem('vc-zip')||''}catch(e){}
+  const zf=$('#zf');zf.onsubmit=async e=>{e.preventDefault();const z=$('#zip').value.trim();if(!/^\d{5}$/.test(z)){$('#zout').innerHTML='<p class="small">Please enter a 5-digit ZIP code.</p>';return}
+    try{localStorage.setItem('vc-zip',z)}catch(e){}const r=await zipReps(z);
+    $('#zout').innerHTML=r?`<p class="small mute" style="margin:12px 0 0">ZIP ${esc(z)}: ${r.ds.map(esc).join(', ')}${r.ds.length>1?'. This ZIP crosses district lines, so check which one is yours on the map.':''}</p><div class="zres">${[...r.reps,...r.sens].map(mcard).join('')}</div>`:'<p class="small">We couldn’t match that ZIP code to a district.</p>'};
+  if(z0){$('#zip').value=z0;zf.onsubmit(new Event('submit'))}}
+function vote(chL,n){const ch=chL==='H'?'House':'Senate';const v=V[ch].find(x=>x.n===+n);if(!v)return notFound();v.ch=ch;
+  const mem=M.filter(m=>m.ch===ch),g={Y:[],N:[],X:[]};mem.forEach(m=>{const c=v.s[m.ix];if(c===' '||c===undefined)return;g[c==='Y'?'Y':c==='N'?'N':'X'].push(m)});
+  const dpos=v.pc.D[0]>v.pc.D[1]?'Y':'N',rpos=v.pc.R[0]>v.pc.R[1]?'Y':'N';
+  const brk=mem.filter(m=>{const c=v.s[m.ix];return (c==='Y'||c==='N')&&c!==(m.caucus==='D'?dpos:rpos)});
+  const url=billUrl(v.b);
+  const col=(k,l)=>`<div><h3>${l}<span class="num">${g[k].length}</span></h3><div class="plist">${g[k].sort((a,b)=>a.party.localeCompare(b.party)||a.last.localeCompare(b.last)).map(m=>`<a class="p${m.party}" href="#m-${m.id}">${face(m,26)}<span>${esc(m.first+' '+m.last)} <span class="mute">${short(m).replace(/^\w+\. /,'')}</span></span></a>`).join('')||'<span class="mute small">No one</span>'}</div></div>`;
+  app.innerHTML=`<section class="band"><div class="wrap"><p><a href="#home">← All recent votes</a></p>
+   <div class="row2"><div><span class="chip">${ch} · Roll call ${v.n} · ${dateF(v.d)}</span><h1 class="${vtitle(v).length>70?'long':''}" style="margin-top:10px">${esc(vtitle(v))}</h1>
+     <p class="summ">${esc(plain(v.q))}. ${v.req==='2/3'?'This needed a two-thirds majority. ':v.req==='3/5'?'This needed 60 votes. ':''}<span class="res ${resCls(v)}">${esc(resTxt(v))}</span></p>${what(v,true)}
+     <p class="small mute">Official wording: ${esc(v.q)}${v.b?' · '+esc(billName(v.b)):''}${v.t?' · Topic: '+esc(v.t):''}${url?` · <a href="${url}">Read the bill on Congress.gov</a>`:''}</p></div>
+     <div class="panel">${breakdown(v,true)}</div></div>
+   <div class="sec"><h2>${brk.length?`${brk.length} ${brk.length===1?'member':'members'} broke from their party`:'Every member voted with their party'}</h2>${brk.length?`<div class="grid">${brk.slice(0,40).map(mcard).join('')}</div>`:''}</div>
+   <div class="sec people">${col('Y','Voted Yes')}${col('N','Voted No')}${col('X','Didn’t vote')}</div></div></section>`}
+function summary(m){const P=m.caucus==='D'?'Democrats':'Republicans',O=m.caucus==='D'?'Republicans':'Democrats',nm=m.last,chN=m.ch==='Senate'?'senators':'House members';
+  let s=`${esc(m.name)} is ${m.party==='I'?'an independent':'a '+PN[m.party]} ${m.ch==='Senate'?'senator':m.delegate?'non-voting delegate':'representative'} from ${ST[m.st]}${m.party==='I'?' who works with the '+P:''}, in office since ${m.since}. `;
+  if(m.loyal!=null){s+=`On votes where the two parties split, ${esc(nm)} sided with ${P} <b>${Math.round(m.loyal)}%</b> of the time`;
+    s+=m.loyal>=97?', a reliable party vote. ':m.loyal>=90?', breaking ranks now and then. ':`, crossing over to vote with ${O} more than most. `}
+  if(m.nrank){const[r,n]=m.nrank,lib=r<=n/2;s+=`By overall voting pattern, ${esc(nm)} ranks <b>${ord(lib?r:n-r+1)} most ${lib?'liberal':'conservative'}</b> of ${n} ${chN}. `}
+  if(m.elig){const mp=m.miss/m.elig*100;s+=`Missed ${mp<0.5?'almost no':mp.toFixed(1)+'% of'} votes. `}
+  if(m.money){const r=m.money;s+=`The ${r.cycle} campaign raised <b>${money(r.rec)}</b>${r.rec?`, ${pct(r.indiv,r.rec)}% from individual donors and ${pct(r.pac,r.rec)}% from PACs and other committees`:''}.`}
+  return s}
+function prof(id){const m=BY[id];if(!m)return notFound();const mem=M.filter(x=>x.ch===m.ch&&x.nom!=null);
+  const lo=Math.min(...mem.map(x=>x.nom)),hiN=Math.max(...mem.map(x=>x.nom)),pos=x=>((x-lo)/(hiN-lo||1)*100).toFixed(1);
+  const yrs=2026-+m.since,mp=m.elig?(m.miss/m.elig*100):null,r=m.money;
+  const vs=V[m.ch].map(v=>({...v,ch:m.ch,c:v.s[m.ix]})).filter(v=>v.c&&v.c!==' ').reverse();
+  const tops=TOP.filter(t=>m.topics[t]).map(t=>{const[n,w]=m.topics[t];return `<div class="top"><div class="lbl"><span>${t}</span><span class="mute small">${n} party-line votes</span></div><div class="bar"><i class="D" style="width:${100-w}%"></i><i class="R" style="width:${w}%"></i></div><div class="lbl small mute" style="font-weight:500"><span>With Democrats ${100-w}%</span><span>With Republicans ${w}%</span></div></div>`}).join('');
+  const segM=r?[['indiv','Individuals','var(--D)'],['pac','PACs & committees','var(--R)'],['party','Party','var(--I)'],['self','Self-funded','#e08a00'],['other','Other & transfers','#6b7280']].filter(([k])=>r[k]>0):[];
+  app.innerHTML=`<section class="band"><div class="wrap prof">
+   <div class="bc p${m.party}"><div class="ph">${face(m)}<span class="pen">${m.st}${m.ch==='House'?'-'+(m.dist===0?'AL':m.dist):''}</span><span class="ball">${m.party}</span></div>
+    <div class="ban"><div class="disp">${esc(m.first+' '+m.last)}</div><div class="pos">${PN[m.party]} · ${esc(seat(m))}</div></div>
+    <dl><div><dt>Party loyalty</dt><dd>${m.loyal!=null?Math.round(m.loyal)+'%':'–'}</dd></div><div><dt>Missed votes</dt><dd>${mp!=null?mp.toFixed(mp<10?1:0)+'%':'–'}</dd></div><div><dt>Years in</dt><dd>${yrs<1?'New':yrs}</dd></div>
+    <div><dt>Raised</dt><dd>${r?money(r.rec):'–'}</dd></div><div><dt>Crossed party</dt><dd>${m.part?Math.round(m.part*(100-m.loyal)/100):'–'}</dd></div><div><dt>Born</dt><dd>${m.born||'–'}</dd></div></dl></div>
+   <div><span class="chip">Card summary</span><h1 style="margin-top:10px">${esc(m.name)}</h1><p class="summ">${summary(m)}</p>
+    ${m.nom!=null?`<h3>Where ${esc(m.last)} sits among all ${m.ch==='Senate'?'senators':'House members'}</h3><div class="spec"><span class="tr"></span>${mem.map(x=>`<span class="dot" style="left:${pos(x.nom)}%"></span>`).join('')}<span class="me" style="left:${pos(m.nom)}%"><span>${esc(m.last)}</span></span></div><div class="ends"><span>← More liberal</span><span>More conservative →</span></div>`:''}
+    <p class="small mute">Each dot is one member, placed by how they vote overall. Current term ends January ${m.termEnd}.</p></div></div></section>
+  <section class="band" style="background:var(--soft)"><div class="wrap cols">
+   <div><h2>How ${esc(m.last)} votes by topic</h2><p class="small mute">Only counts votes where most Democrats and most Republicans disagreed, so you can see which side ${esc(m.last)} picked.</p><div class="tops">${tops||'<p>Not enough party-line votes yet.</p>'}</div></div>
+   <div class="money"><h2>Where the campaign money comes from</h2>${r?`<p class="small mute">${r.cycle} election cycle, reported to the FEC through ${esc(r.thru)}.</p><div class="bar">${segM.map(([k,l,c])=>`<i style="width:${r[k]/r.rec*100}%;background:${c}" title="${l}: ${money(r[k])}">${r[k]/r.rec>.12?pct(r[k],r.rec)+'%':''}</i>`).join('')}</div>
+    <div class="key">${segM.map(([k,l,c])=>`<span><i style="background:${c}"></i>${l} ${money(r[k])}</span>`).join('')}</div>
+    <div class="mtab"><div><span class="small mute">Raised</span><b>${money(r.rec)}</b></div><div><span class="small mute">Spent</span><b>${money(r.spent)}</b></div><div><span class="small mute">Cash on hand</span><b>${money(r.cash)}</b></div><div><span class="small mute">Debt</span><b>${money(r.debt)}</b></div></div>
+    <p class="small"><a href="https://www.fec.gov/data/candidates/?q=${encodeURIComponent(m.last)}">See every donor on FEC.gov</a></p>`:'<p>No federal campaign filings found.</p>'}</div></div></section>
+  <section class="band"><div class="wrap"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><h2>Voting record</h2>
+    <div class="filters"><select class="inp" id="ft" aria-label="Topic"><option value="">All topics</option>${TOP.map(t=>`<option>${t}</option>`).join('')}</select><input class="inp" id="fq" placeholder="Filter by words" aria-label="Filter votes by words"><label class="chip" style="min-height:44px;padding:0 14px"><input type="checkbox" id="fb"> Only times they broke with party</label></div></div>
+   <div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Date</th><th>What it was</th><th>${esc(m.last)}</th><th>Most ${m.caucus==='D'?'Democrats':'Republicans'}</th><th>Result</th></tr></thead><tbody id="vr"></tbody></table></div><button class="btn more" id="vm">Show more</button></div></section>
+  <section class="band" style="background:var(--soft)"><div class="wrap cols"><div><h2>Contact</h2><p>${m.office?esc(m.office)+'<br>':''}${m.phone?'Phone: '+esc(m.phone)+'<br>':''}${m.url?`<a href="${esc(m.url)}">Official website</a>`:''}${m.contact?` · <a href="${esc(m.contact)}">Contact form</a>`:''}</p></div>
+   <div><h2>More about ${esc(m.last)}</h2><p><a href="https://bioguide.congress.gov/search/bio/${m.id}">Official biography</a> · <a href="https://www.congress.gov/member/${encodeURIComponent(m.first+'-'+m.last)}/${m.id}">Bills sponsored</a> · <a href="https://voteview.com/person/${m.id}">Full Voteview record</a></p>${m.rep_since?`<p class="small mute">Also served in the House starting ${m.rep_since}.</p>`:''}</div></div></section>`;
+  let n=25;const draw=()=>{const t=$('#ft').value,w=$('#fq').value.toLowerCase(),b=$('#fb').checked;
+   const L=vs.filter(v=>{const own=m.caucus==='D'?(v.pc.D[0]>v.pc.D[1]?'Y':'N'):(v.pc.R[0]>v.pc.R[1]?'Y':'N');v.own=own;v.brk=(v.c==='Y'||v.c==='N')&&v.c!==own&&v.p;return(!t||v.t===t)&&(!w||(vtitle(v)+' '+v.b+' '+v.q).toLowerCase().includes(w))&&(!b||v.brk)});
+   $('#vr').innerHTML=L.slice(0,n).map(v=>`<tr class="${v.brk?'brk':''}"><td class="num" style="text-align:left">${dateF(v.d)}</td><td><a href="#v-${m.ch[0]}-${v.n}" title="${esc(sumOf(v)?.s||'')}">${esc(vtitle(v))}</a><br><span class="small mute">${esc(plain(v.q))}</span></td><td>${vb(v.c)}</td><td>${vb(v.own)}</td><td><span class="res ${resCls(v)}">${esc(resTxt(v))}</span></td></tr>`).join('')||'<tr><td colspan="5">No votes match.</td></tr>';
+   $('#vm').style.display=L.length>n?'':'none'};
+  ['ft','fq','fb'].forEach(i=>$('#'+i).addEventListener('input',()=>{n=25;draw()}));$('#vm').onclick=()=>{n+=50;draw()};draw()}
+const vb=c=>c==='Y'?'<span class="vote Y">Yes</span>':c==='N'?'<span class="vote N">No</span>':c==='P'?'<span class="vote X">Present</span>':'<span class="vote X">Didn’t vote</span>';
+let pf={q:'',ch:'',p:'',st:'',sort:'name'};
+function people(){app.innerHTML=`<section class="band"><div class="wrap"><h1>All ${M.length} members of Congress</h1><p class="mute">100 senators, 435 representatives and the non-voting delegates. Tap a card for the full profile.</p>
+  <div class="filters" style="margin-top:16px"><input class="inp" id="pq" placeholder="Name" value="${esc(pf.q)}" aria-label="Filter by name" style="width:200px">
+  <select class="inp" id="pch" aria-label="Chamber"><option value="">House & Senate</option><option>House</option><option>Senate</option></select>
+  <select class="inp" id="pp" aria-label="Party"><option value="">Any party</option><option value="D">Democrats</option><option value="R">Republicans</option><option value="I">Independents</option></select>
+  <select class="inp" id="pst" aria-label="State"><option value="">All states</option>${Object.entries(ST).filter(([k])=>M.some(m=>m.st===k)).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+  <select class="inp" id="ps" aria-label="Sort"><option value="name">Sort: name</option><option value="cross">Most independent of party</option><option value="lib">Most liberal first</option><option value="con">Most conservative first</option><option value="money">Most money raised</option><option value="miss">Most missed votes</option></select></div>
+  <p class="small mute" id="pc"></p><div class="grid" id="pg"></div></div></section>`;
+  ['pq','pch','pp','pst','ps'].forEach((i,k)=>{const el=$('#'+i);const key=['q','ch','p','st','sort'][k];el.value=pf[key];el.addEventListener('input',()=>{pf[key]=el.value;pdraw()})});pdraw()}
+function pdraw(){const t=pf.q.toLowerCase();let L=M.filter(m=>(!t||(m.name+' '+m.first).toLowerCase().includes(t))&&(!pf.ch||m.ch===pf.ch)&&(!pf.p||m.party===pf.p)&&(!pf.st||m.st===pf.st));
+  const S={name:(a,b)=>a.last.localeCompare(b.last),cross:(a,b)=>(a.loyal??101)-(b.loyal??101),lib:(a,b)=>(a.nom??9)-(b.nom??9),con:(a,b)=>(b.nom??-9)-(a.nom??-9),money:(a,b)=>(b.money?.rec||0)-(a.money?.rec||0),miss:(a,b)=>(b.miss/(b.elig||1))-(a.miss/(a.elig||1))};
+  L.sort(S[pf.sort]);$('#pc').textContent=`${L.length} ${L.length===1?'member':'members'}`;$('#pg').innerHTML=L.map(mcard).join('')}
+// ---------- map ----------
+let GEO=null,mch='House';
+const plink=m=>`<a class="p${m.party}" href="#m-${m.id}">${face(m,40)}<span><b>${esc(m.first+' '+m.last)}</b><br><span class="small mute">${PN[m.party]} · ${esc(short(m))}</span></span></a>`;
+async function map(){app.innerHTML=`<section class="band"><div class="wrap"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><div><h1>Congress on the map</h1><p class="mute" style="margin:8px 0 0">Tap a district to see who represents it. Pinch, scroll or use + and − to zoom in on cities.</p></div>
+  <div class="btns" id="mc"><button class="btn" data-k="House" aria-pressed="${mch==='House'}">House districts</button><button class="btn" data-k="Senate" aria-pressed="${mch==='Senate'}">Senate by state</button></div></div>
+  <div class="row2" style="margin-top:16px;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)"><div><div class="mapbox" id="mb"><svg id="ms"></svg><div class="tip" id="tip"></div><div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div></div>
+  <div class="key"><span><i style="background:var(--D)"></i>Democrat</span><span><i style="background:var(--R)"></i>Republican</span><span><i style="background:var(--I)"></i>Split or independent</span><span><i style="background:var(--line)"></i>Vacant</span></div>
+  <div class="filters" style="margin-top:12px"><select class="inp" id="mst" aria-label="Zoom to a state"><option value="">Zoom to a state…</option>${Object.entries(ST).filter(([k])=>k.length===2&&!['GU','VI','AS','MP','PR'].includes(k)).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div></div>
+  <div class="side" id="mside"><div class="panel"><h3>Pick a place</h3><p class="small mute">Tap anywhere on the map, or choose a state below it. You can also type a ZIP code in the search box at the top.</p></div></div></div></div></section>`;
+  if(!GEO){$('#mside').insertAdjacentHTML('afterbegin','<p id="ml" class="small">Loading district shapes…</p>');const[d,s]=await Promise.all([fetch('data/districts.json').then(r=>r.json()),fetch('data/states.json').then(r=>r.json())]);GEO={d,s};$('#ml')?.remove()}
+  if(!$('#ms'))return;
+  const svg=d3.select('#ms'),box=$('#mb'),tip=$('#tip');const g=svg.append('g');
+  const fill=id=>{if(mch==='House'){const m=M.find(x=>x.ch==='House'&&x.st+x.dist===id);return m?`var(--${m.party})`:'var(--line)'}const ps=M.filter(x=>x.ch==='Senate'&&x.st===id).map(x=>x.party);if(!ps.length)return 'var(--line)';return ps.every(p=>p==='D')?'var(--D)':ps.every(p=>p==='R')?'var(--R)':'var(--I)'};
+  const feats=mch==='House'?GEO.d.features:GEO.s.features;
+  let path,proj;const zoom=d3.zoom().scaleExtent([1,40]).on('zoom',e=>g.attr('transform',e.transform));svg.call(zoom);
+  const W=()=>box.clientWidth,H=()=>box.clientHeight;
+  const drawMap=()=>{proj=d3.geoAlbersUsa().fitExtent([[10,10],[W()-10,H()-10]],GEO.s);path=d3.geoPath(proj);g.selectAll('*').remove();
+   g.selectAll('path.d').data(feats.filter(f=>path(f))).join('path').attr('class','d').attr('d',path).attr('fill',f=>fill(f.id))
+    .on('mousemove',(e,f)=>{const[x,y]=d3.pointer(e,box);tip.style.display='block';tip.style.left=Math.min(x+12,W()-200)+'px';tip.style.top=(y+12)+'px';tip.textContent=label(f.id)})
+    .on('mouseleave',()=>tip.style.display='none').on('click',(e,f)=>{g.selectAll('path.d').classed('sel',x=>x===f);pick(f.id)});
+   if(mch==='House')g.append('path').attr('class','s').attr('d',path({type:'FeatureCollection',features:GEO.s.features}))};
+  const label=id=>{if(mch==='Senate'){return `${ST[id]}: `+M.filter(x=>x.ch==='Senate'&&x.st===id).map(x=>`${x.last} (${x.party})`).join(', ')}const m=M.find(x=>x.ch==='House'&&x.st+x.dist===id);const d=id.replace(/^\D+/,'');return `${ST[id.replace(/\d+$/,'')]} ${d==='0'?'at-large':ord(+d)}: ${m?m.first+' '+m.last+' ('+m.party+')':'Vacant'}`};
+  const pick=id=>{const st=id.replace(/\d+$/,''),reps=mch==='House'?M.filter(x=>x.ch==='House'&&x.st+x.dist===id):[],sens=M.filter(x=>x.ch==='Senate'&&x.st===st);
+   $('#mside').innerHTML=`<div class="panel"><h3>${esc(mch==='House'?label(id).split(':')[0]:ST[st])}</h3>${mch==='House'&&!reps.length?'<p>This seat is currently vacant.</p>':''}<div class="plist">${[...reps,...sens].map(plink).join('')}</div></div>`};
+  const zoomTo=st=>{const f=GEO.s.features.find(x=>x.id===st);if(!f)return;const[[x0,y0],[x1,y1]]=path.bounds(f);const k=Math.min(40,.85/Math.max((x1-x0)/W(),(y1-y0)/H()));svg.transition().duration(600).call(zoom.transform,d3.zoomIdentity.translate(W()/2,H()/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2));pickState(st)};
+  const pickState=st=>{const L=M.filter(x=>x.st===st).sort((a,b)=>(a.ch>b.ch?-1:1)||((a.dist||0)-(b.dist||0)));$('#mside').innerHTML=`<div class="panel"><h3>${esc(ST[st])}</h3><p class="small mute">${L.filter(x=>x.ch==='House').length} House members and 2 senators</p><div class="plist">${L.map(plink).join('')}</div></div>`};
+  drawMap();const mro=new ResizeObserver(()=>drawMap());mro.observe(box);
+  $('#zi').onclick=()=>svg.transition().call(zoom.scaleBy,1.8);$('#zo').onclick=()=>svg.transition().call(zoom.scaleBy,1/1.8);
+  $('#mst').onchange=e=>e.target.value&&zoomTo(e.target.value);
+  $('#mc').onclick=e=>{const b=e.target.closest('button');if(b){mch=b.dataset.k;map()}}}
+function notFound(){app.innerHTML='<section class="band"><div class="wrap"><h1>Not found</h1><p><a href="#home">Back to recent votes</a></p></div></section>'}
+function route(){const h=location.hash.slice(1)||'home';document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',h===a.dataset.r||(h.startsWith('m-')&&a.dataset.r==='people')));
+  let m;if(h==='home')home();else if(h==='map')map();else if(h==='people')people();else if(m=/^m-(\w+)$/.exec(h))prof(m[1]);else if(m=/^v-([HS])-(\d+)$/.exec(h))vote(m[1],m[2]);else home();
+  window.scrollTo(0,0);document.title=(h.startsWith('m-')&&BY[h.slice(2)]?BY[h.slice(2)].name+' · ':'')+'Congress vote cards'}
+async function getJSON(u,label){const r=await fetch(u);const rd=r.body.getReader();let got=0,ch=[];for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#prog').textContent=`${label} ${(got/1e6).toFixed(1)} MB`}return JSON.parse(new TextDecoder().decode(await new Blob(ch).arrayBuffer()))}
+(async()=>{try{const a=await getJSON('data/members.json','members'),b=await getJSON('data/votes.json','votes');try{SUM=await (await fetch('data/summaries.json')).json()}catch(e){SUM={}}
+  M=a.members;FACE=a.faces;UPD=a.updated;V=b;M.forEach(m=>BY[m.id]=m);ALL=allVotes();
+  $('#upd').textContent=`Votes current through ${dateF(UPD)}.`;
+  addEventListener('hashchange',route);route()}catch(e){$('#load').textContent='Couldn’t load the data. Please refresh the page.';console.error(e)}})();
+}
+</script>
+</body>
+</html>
